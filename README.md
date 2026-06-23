@@ -8,6 +8,7 @@ A deliberately simple flashlight app in the Peitsman house style. No menus, no c
 
 - **One-tap on/off** — a single large button turns the flashlight on and off.
 - **Brightness control** — a slider adjusts the LED brightness on devices that support it (Android 13+).
+- **Hardware-button toggle** — the torch can be switched on/off from a broadcast intent, so a Zebra hardware trigger (e.g. the L2 trigger) can act as a flashlight button, even when the app is in the background or closed. See [docs/zebra-hardware-button.md](docs/zebra-hardware-button.md).
 - **Nothing else** — no stroboscope, no SOS, no bright display, no widget, no settings, no quick-settings tile. The app does one thing well.
 
 ## Privacy & permissions

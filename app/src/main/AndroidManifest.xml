@@ -5,6 +5,11 @@
 
     <uses-permission android:name="android.permission.FLASHLIGHT" />
 
+    <!-- Keep the torch on from a foreground service when toggled via a hardware button -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <uses-permission
         android:name="android.permission.USE_FINGERPRINT"
         tools:node="remove" />
@@ -37,5 +42,26 @@
         <activity
             android:name=".activities.MainActivity"
             android:theme="@style/AppTheme" />
+
+        <!-- Toggles the torch from a hardware button even when the app is closed -->
+        <service
+            android:name=".services.FlashlightTorchService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the device torch on when toggled from a hardware button while the app is in the background" />
+        </service>
+
+        <!-- Receives the broadcast sent by the Zebra hardware trigger (StageNow/MX) -->
+        <receiver
+            android:name=".receivers.FlashlightToggleReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.simplemobiletools.flashlight.action.TOGGLE" />
+                <action android:name="com.simplemobiletools.flashlight.action.ON" />
+                <action android:name="com.simplemobiletools.flashlight.action.OFF" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

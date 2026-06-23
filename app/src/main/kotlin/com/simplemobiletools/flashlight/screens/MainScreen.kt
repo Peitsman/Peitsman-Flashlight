@@ -7,6 +7,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -52,7 +53,7 @@ internal fun FlashlightButton(
             ),
         painter = painterResource(id = R.drawable.ic_flashlight_vector),
         contentDescription = stringResource(id = com.simplemobiletools.commons.R.string.flashlight_short),
-        tint = if (flashlightActive) SimpleTheme.colorScheme.primary else SimpleTheme.colorScheme.onSurface
+        tint = if (flashlightActive) colorResource(id = R.color.peitsman_red) else SimpleTheme.colorScheme.onSurface
     )
 }
 
