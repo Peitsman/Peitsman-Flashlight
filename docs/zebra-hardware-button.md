@@ -82,14 +82,26 @@ Important:
 > (an Activity), not send a broadcast, tell me — I can add a tiny invisible
 > "toggle" Activity as an alternative entry point that the key can launch.
 
-## 3. Required device exemptions (set via StageNow on managed devices)
+## 3. Required device settings (set via StageNow on managed devices)
 
-- **Battery optimizations:** exempt the app (MX **PowerManager** / "ignore battery
-  optimizations"). On Android 12+ this lets the receiver start the foreground
-  service from the background reliably.
+The button **toggles the torch even when the app is closed** on its own — the
+broadcast cold-starts the app and switches the torch directly. To make the torch
+**stay on reliably** while the app is closed, grant one permission:
+
+- **"Appear on top" / Draw over other apps (`SYSTEM_ALERT_WINDOW`)** — grant it
+  for this app via StageNow (AccessManager / AppManager, or the special-access
+  grant). On Android 12+ this exempts the app from the background restriction that
+  otherwise blocks the keep-alive foreground service from starting when the app is
+  closed. Without it, the torch still toggles but Android may turn it off again
+  shortly after, once the app's process is reclaimed.
 - **Notifications (Android 13+):** grant `POST_NOTIFICATIONS` so the ongoing
   "Flashlight is on" foreground-service notification is visible. The torch still
   works without it, but the notification may be hidden.
+
+> Why this is needed: Android stops a flashlight that an app turned on once the
+> app's process is killed. Keeping a foreground service alive prevents that, but
+> Android 12+ blocks starting such a service from the background unless the app is
+> exempt — `SYSTEM_ALERT_WINDOW` is that exemption.
 
 ## Notes & limitations
 
