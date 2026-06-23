@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import java.io.FileInputStream
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jetbrains.kotlin.konan.properties.Properties
@@ -99,6 +100,25 @@ android {
     lint {
         checkReleaseBuilds = false
         abortOnError = false
+    }
+}
+
+// Always drop the built APK into <repo>/dist after every assemble, so a freshly
+// built APK is available in a single, predictable location.
+androidComponents {
+    onVariants { variant ->
+        val capName = variant.name.replaceFirstChar { it.uppercase() }
+        val copyTask = tasks.register<Copy>("copy${capName}ApkToDist") {
+            from(variant.artifacts.get(SingleArtifact.APK)) {
+                include("*.apk")
+            }
+            into(rootProject.layout.projectDirectory.dir("dist"))
+        }
+        afterEvaluate {
+            tasks.named("assemble$capName").configure {
+                finalizedBy(copyTask)
+            }
+        }
     }
 }
 
