@@ -47,24 +47,40 @@ adb shell am broadcast \
 Each call should toggle the torch. Once this works, the only remaining task is
 mapping the L2 trigger to the same broadcast.
 
-## 2. Map the L2 trigger (StageNow / MX)
+## 2. Map the L2 trigger (StageNow / MX KeyMappingManager)
 
-1. In **StageNow**, create a profile and add the **KeyMappingManager** setting.
-2. Identify the **L2 trigger's key code**. The easiest way is Zebra's
-   **Key Programmer** app on the device, which lists the physical keys by name;
-   note the key/scan code it shows for the L2 trigger.
-3. Map that key to **launch / send the broadcast** above:
-   - Action: `com.simplemobiletools.flashlight.action.TOGGLE`
-   - Package: `com.simplemobiletools.flashlight` (release)
-   - Class: `com.simplemobiletools.flashlight.receivers.FlashlightToggleReceiver`
-   - Intent type: **Broadcast**
-4. Deploy the profile (barcode / MDM / USB) and test the trigger.
+In **StageNow**, create a profile, add the **KeyMappingManager** setting and fill
+it in exactly like this:
 
-> Some Zebra firmware exposes key→Intent mapping only through the **Key Programmer**
-> UI rather than KeyMappingManager, and a few builds can only map a key to *launch
-> an application* (an Activity), not send a broadcast. If your tooling can't send a
-> broadcast, tell me — I can add a tiny invisible "toggle" Activity as an
-> alternative entry point that the key can launch.
+| Field | Value |
+|---|---|
+| (mode) | **Remap a key** |
+| Choose a key to modify | **Button L2** |
+| Key behavior | **Send intent** |
+| Send Intent | **On key down** |
+| Intent type | **Broadcast** |
+| Action | `com.simplemobiletools.flashlight.action.TOGGLE` |
+| Category | *(leave empty)* |
+| Package | `com.simplemobiletools.flashlight` *(use `…flashlight.debug` for the debug APK)* |
+| Data URI / MIME / Extras | *(leave empty)* |
+
+Then deploy the profile (barcode / MDM / USB) and test the trigger.
+
+Important:
+- **Send Intent = On key down**, not "On both key down and up" — with the TOGGLE
+  action, "both" fires twice per press (on then off), so the light only stays on
+  while the button is held.
+- **Leave Category empty.** The receiver has no intent-filter `<category>`, so any
+  value here makes the broadcast fail to match. The **Package** field is what
+  targets the app (an explicit/package-restricted broadcast is required for
+  manifest receivers on Android 8+); no class/component field is needed.
+
+> Want *hold-to-light* (momentary) instead of press-to-toggle? Use two mappings:
+> **On key down → `…action.ON`** and **On key up → `…action.OFF`**.
+
+> If your Zebra firmware/tooling can only map a key to *launch an application*
+> (an Activity), not send a broadcast, tell me — I can add a tiny invisible
+> "toggle" Activity as an alternative entry point that the key can launch.
 
 ## 3. Required device exemptions (set via StageNow on managed devices)
 
