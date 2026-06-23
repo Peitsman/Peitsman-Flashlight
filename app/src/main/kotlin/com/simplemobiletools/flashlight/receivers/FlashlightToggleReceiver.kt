@@ -17,32 +17,46 @@ import com.simplemobiletools.flashlight.services.FlashlightTorchService
  */
 class FlashlightToggleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val action = intent.action
+        val pending = goAsync()
+        Thread {
+            try {
+                handle(context.applicationContext, action)
+            } finally {
+                pending.finish()
+            }
+        }.start()
+    }
+
+    private fun handle(context: Context, action: String?) {
         TorchController.init(context)
 
-        val turnOn = when (intent.action) {
+        // Decide based on the REAL torch state, not a remembered flag — the process
+        // may have been killed while the torch stayed physically on, which would
+        // otherwise need two presses to turn it off.
+        val turnOn = when (action) {
             ACTION_FLASHLIGHT_ON -> true
             ACTION_FLASHLIGHT_OFF -> false
-            else -> !TorchController.isOn
+            else -> !TorchController.currentTorchState(context)
         }
 
-        // Toggle the torch right here. setTorchMode works from the background and
-        // even when the app was fully closed, unlike starting a foreground service.
+        // Toggle directly. setTorchMode works from the background and even when the
+        // app was fully closed, unlike starting a foreground service.
         TorchController.setTorch(context, turnOn)
 
-        // Keep the process alive via the foreground service so the torch stays on
-        // while the app is closed. If the OS blocks starting it from the background
-        // (Android 12+), the torch was already toggled above; grant the app
-        // "Appear on top" (SYSTEM_ALERT_WINDOW) so the service may start and the
-        // light stays on reliably.
-        val serviceIntent = Intent(context, FlashlightTorchService::class.java)
-            .setAction(if (turnOn) ACTION_FLASHLIGHT_ON else ACTION_FLASHLIGHT_OFF)
-        try {
-            if (turnOn) {
+        if (turnOn) {
+            // Keep the process alive so the torch stays on while the app is closed.
+            // If the OS blocks the background start (Android 12+), the torch was
+            // already turned on above; grant "Appear on top" (SYSTEM_ALERT_WINDOW)
+            // so the service may start and the light stays on reliably.
+            val serviceIntent = Intent(context, FlashlightTorchService::class.java)
+                .setAction(ACTION_FLASHLIGHT_ON)
+            try {
                 ContextCompat.startForegroundService(context, serviceIntent)
-            } else {
-                context.startService(serviceIntent)
+            } catch (e: Exception) {
             }
-        } catch (e: Exception) {
         }
+        // For OFF there is nothing to start: a running keep-alive service notices the
+        // torch went off (via its TorchCallback) and stops itself.
     }
 }

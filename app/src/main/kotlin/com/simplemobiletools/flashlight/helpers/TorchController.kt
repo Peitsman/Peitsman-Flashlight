@@ -3,6 +3,11 @@ package com.simplemobiletools.flashlight.helpers
 import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import android.os.Handler
+import android.os.HandlerThread
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Single, process-wide owner of the torch state.
@@ -78,6 +83,56 @@ object TorchController {
             true
         } catch (e: Exception) {
             false
+        }
+    }
+
+    /**
+     * Reads the *real* current torch state, rather than trusting [isOn].
+     *
+     * This matters when the app's process was killed while the torch stayed
+     * physically on (some devices keep it): a fresh process would otherwise
+     * assume "off" and need two presses to turn the light off. Registering a
+     * TorchCallback delivers the current state once; we briefly wait for it.
+     *
+     * Must NOT be called from the main thread — it blocks for up to ~500 ms.
+     */
+    fun currentTorchState(context: Context): Boolean {
+        init(context)
+        val id = cameraId ?: return isOn
+        val manager = cameraManager ?: return isOn
+
+        val result = AtomicBoolean(isOn)
+        val latch = CountDownLatch(1)
+        val thread = HandlerThread("torch-state-probe").apply { start() }
+        val callback = object : CameraManager.TorchCallback() {
+            override fun onTorchModeChanged(camId: String, enabled: Boolean) {
+                if (camId == id) {
+                    result.set(enabled)
+                    latch.countDown()
+                }
+            }
+
+            override fun onTorchModeUnavailable(camId: String) {
+                if (camId == id) {
+                    result.set(false)
+                    latch.countDown()
+                }
+            }
+        }
+
+        return try {
+            manager.registerTorchCallback(callback, Handler(thread.looper))
+            latch.await(500, TimeUnit.MILLISECONDS)
+            isOn = result.get()
+            isOn
+        } catch (e: Exception) {
+            isOn
+        } finally {
+            try {
+                manager.unregisterTorchCallback(callback)
+            } catch (e: Exception) {
+            }
+            thread.quitSafely()
         }
     }
 }
