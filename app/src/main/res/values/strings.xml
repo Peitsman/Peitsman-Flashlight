@@ -3,6 +3,8 @@
     <string name="app_name">Peitsman Flashlight</string>
     <string name="app_launcher_name">Zaklamp</string>
     <string name="camera_error">Obtaining the camera failed</string>
+    <string name="flashlight_on_notification">Flashlight is on</string>
+    <string name="turn_off">Turn off</string>
     <!--
         Haven't found some strings? There's more at
         https://github.com/SimpleMobileTools/Simple-Commons/tree/master/commons/src/main/res
